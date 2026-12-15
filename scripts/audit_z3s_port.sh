@@ -69,6 +69,7 @@ add_line ""
 add_line "| Field | Configured / extracted value |"
 add_line "|---|---|"
 add_line "| Target | \`$TARGET_CODENAME\` / \`$TARGET_PLATFORM\` |"
+add_line "| Donor config profile | \`${SOURCE_CONFIG_PROFILE:-$TARGET_OS_SINGLE_SYSTEM_IMAGE}\` |"
 add_line "| Target model | ${TARGET_MODEL:-unknown} |"
 add_line "| Target vendor device | ${TARGET_DEVICE:-unknown} |"
 add_line "| Target Android | ${TARGET_ANDROID:-unknown} (SDK ${TARGET_ACTUAL_SDK:-unknown}) |"
@@ -85,7 +86,7 @@ add_line "| Donor firmware | \`$SOURCE_FIRMWARE\` |"
 add_line ""
 
 if [[ -n "$SOURCE_ACTUAL_SDK" && "$SOURCE_ACTUAL_SDK" != "$SOURCE_PLATFORM_SDK_VERSION" ]]; then
-    warn "Donor config says SDK $SOURCE_PLATFORM_SDK_VERSION, but extracted build.prop says SDK $SOURCE_ACTUAL_SDK. Correct unica/configs/essi.sh before treating this as a valid donor port."
+    warn "Donor config says SDK $SOURCE_PLATFORM_SDK_VERSION, but extracted build.prop says SDK $SOURCE_ACTUAL_SDK. Correct unica/configs/${SOURCE_CONFIG_PROFILE:-$TARGET_OS_SINGLE_SYSTEM_IMAGE}.sh before treating this as a valid donor port."
 fi
 
 if [[ -n "$TARGET_ACTUAL_SDK" && "$TARGET_ACTUAL_SDK" != "$TARGET_PLATFORM_SDK_VERSION" ]]; then
@@ -120,5 +121,10 @@ add_line ""
 add_line "**Review items:** $WARNINGS"
 
 printf '%s\n' "${REPORT[@]}" | tee -a "${GITHUB_STEP_SUMMARY:-/dev/null}"
+
+if [[ "$SOURCE_PLATFORM_SDK_VERSION" -ge 37 ]]; then
+    echo "::error::Android 17 donor build is intentionally blocked until the listed binary, ABI, VINTF and framework patches are ported and validated."
+    exit 2
+fi
 
 unset SOURCE_FIRMWARE_PATH TARGET_FIRMWARE_PATH SOURCE_ROOT TARGET_ROOT
