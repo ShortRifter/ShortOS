@@ -1,0 +1,100 @@
+name: S20 Ultra donor-port development build
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: z3s-donor-port-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-z3s:
+    name: Build z3s donor port
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          submodules: recursive
+
+      - name: Free disk space
+        uses: jlumbroso/free-disk-space@main
+        with:
+          tool-cache: true
+
+      - name: Install build dependencies
+        run: |
+          sudo apt update
+          DEBIAN_FRONTEND=noninteractive sudo apt install -yq \
+            attr ccache clang ffmpeg libbrotli-dev libbz2-dev \
+            libgtest-dev libprotobuf-dev libunwind-dev libpcre2-dev \
+            libzstd-dev lld protobuf-compiler webp \
+            build-essential g++-aarch64-linux-gnu gcc-aarch64-linux-gnu \
+            python-is-python3 python3 wget jq
+          wget https://raw.githubusercontent.com/kdrag0n/kramflash/refs/heads/master/mkbootimg.py
+          sudo install -m 0755 mkbootimg.py /usr/bin/mkbootimg
+          sudo modprobe erofs f2fs
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+      - name: Set up JDK
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Build dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          source ./buildenv.sh z3s
+          ./scripts/build_dependencies.sh
+
+      - name: Download donor and target firmware
+        uses: nick-fields/retry@v4
+        with:
+          timeout_minutes: 60
+          max_attempts: 3
+          retry_on: error
+          command: source ./buildenv.sh z3s && ./scripts/download_fw.sh
+
+      - name: Extract donor and target firmware
+        shell: bash
+        run: |
+          set -euo pipefail
+          source ./buildenv.sh z3s
+          ./scripts/extract_fw.sh
+
+      - name: Audit donor and target
+        shell: bash
+        run: |
+          set -euo pipefail
+          source ./buildenv.sh z3s
+          bash ./scripts/audit_z3s_port.sh
+
+      - name: Build debug ROM
+        shell: bash
+        run: |
+          set -euo pipefail
+          source ./buildenv.sh z3s
+          ./scripts/make_rom.sh --beta
+
+      - name: Upload ROM and build logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: z3s-donor-port-${{ github.run_number }}
+          path: |
+            out/*.zip
+            out/target/z3s/*.log
+          if-no-files-found: warn
+          retention-days: 14
