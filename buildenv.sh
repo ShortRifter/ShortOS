@@ -33,7 +33,7 @@ _GET_SRC_DIR()
 
 _PRINT_USAGE()
 {
-    echo "Usage: source buildenv.sh [--debug] [--beta] <target>" >&2
+    echo "Usage: source buildenv.sh [--debug] [--beta] [--source-profile <name>] <target>" >&2
     echo "Available devices:" >&2
     printf '%s\n' "${TARGETS[@]}" >&2
 }
@@ -130,6 +130,14 @@ while [[ "$1" == "-"* ]]; do
         export DEBUG=true
     elif [[ "$1" == "--beta" ]] || [[ "$1" == "-b" ]]; then
         export BETA=true
+    elif [[ "$1" == "--source-profile" ]]; then
+        shift
+        if [[ -z "${1:-}" ]]; then
+            echo "Missing value for --source-profile" >&2
+            _PRINT_USAGE
+            return 1
+        fi
+        export SOURCE_CONFIG_PROFILE="$1"
     elif [[ "$1" == "--help" ]] || [[ "$1" == "-h" ]]; then
         _PRINT_USAGE
         return 0
