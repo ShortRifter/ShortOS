@@ -11,6 +11,11 @@
 # supplied by the Android 16 r11s donor; vendor/SoC-specific HAL libraries
 # remain untouched.
 
+if [[ "$SOURCE_PLATFORM_SDK_VERSION" -ge 37 ]]; then
+    ABORT "Android 17 donor selected, but this module still imports Android 16 Runtime/I18n/ART APEX and r11s ARM32 libraries. Port and validate the Android 17 32-bit dependency graph before building."
+    return 1
+fi
+
 if [[ "$SOURCE_PLATFORM_SDK_VERSION" -lt 36 ]]; then
     LOG "- Source is not Android 16; skipping Exynos 990 32-bit runtime compatibility"
     return 0
