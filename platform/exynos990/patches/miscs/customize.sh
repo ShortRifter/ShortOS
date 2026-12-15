@@ -13,6 +13,11 @@ LOG_STEP_IN "- Enabling FS Verity"
 SET_PROP "vendor" "ro.apk_verity.mode" "2"
 LOG_STEP_OUT
 
+if [[ "$SOURCE_PLATFORM_SDK_VERSION" -ge 37 ]]; then
+    ABORT "Android 17 Codec2 seccomp behavior has not been audited; refusing to reuse the Android 16 policy rewrite."
+    return 1
+fi
+
 if [[ "$SOURCE_PLATFORM_SDK_VERSION" -ge 36 ]]; then
     LOG_STEP_IN "- Updating Codec2 seccomp policy"
     CODEC2_POLICY="$WORK_DIR/vendor/etc/seccomp_policy/samsung.software.media.c2-base-policy"
