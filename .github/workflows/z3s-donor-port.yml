@@ -2,6 +2,12 @@ name: S20 Ultra donor-port development build
 
 on:
   workflow_dispatch:
+    inputs:
+      source_config_profile:
+        description: "Source config filename in unica/configs (without .sh)"
+        required: true
+        default: essi
+        type: string
 
 permissions:
   contents: read
@@ -15,6 +21,8 @@ jobs:
     name: Build z3s donor port
     runs-on: ubuntu-24.04
     timeout-minutes: 360
+    env:
+      SOURCE_CONFIG_PROFILE: ${{ inputs.source_config_profile }}
 
     steps:
       - name: Checkout repository
