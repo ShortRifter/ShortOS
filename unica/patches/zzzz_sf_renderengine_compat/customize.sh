@@ -4,6 +4,11 @@
 
 SKIPUNZIP=1
 
+if [[ "$SOURCE_PLATFORM_SDK_VERSION" -ge 37 ]]; then
+    ABORT "Android 17 SurfaceFlinger is not yet supported by this patch. The byte signatures below are verified only against known Android 16 builds."
+    return 1
+fi
+
 # The Android 16 SurfaceFlinger binary pairs an AOSP RenderEngine (Skia/Ganesh
 # on top of the stock Exynos 990 Mali/EGL driver) with vendor gralloc buffers.
 # When a video decoder (AV1 via Dav1d in Instagram/TikTok) hands SurfaceFlinger
