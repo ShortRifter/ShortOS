@@ -4,6 +4,11 @@
 
 SKIPUNZIP=1
 
+if [[ "$SOURCE_PLATFORM_SDK_VERSION" -ge 37 ]]; then
+    ABORT "Android 17 donor selected, but this WFD module still uses Android 16 R9s/R11s blobs and fixed binary signatures. Rebuild and validate the Android 17 ARM32 RemoteDisplay dependency graph before building."
+    return 1
+fi
+
 if [[ "$SOURCE_PLATFORM_SDK_VERSION" -lt 36 ]]; then
     LOG "- Source is not Android 16; skipping Exynos 990 WFD compatibility"
     return 0
